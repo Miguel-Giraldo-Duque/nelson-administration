@@ -280,14 +280,14 @@ export function OficinaApp() {
     ? clientes.find((c) => c.id === procesoAbierto.clienteId)
     : undefined;
 
+  const procesoAbiertoId = procesoAbierto?.id;
+  const cuotasPendientesAbiertas = procesoAbierto?.cuotasPendientes;
   useEffect(() => {
-    if (!procesoAbierto) return;
+    if (!procesoAbiertoId) return;
     setCuotasN(
-      procesoAbierto.cuotasPendientes
-        ? String(procesoAbierto.cuotasPendientes)
-        : "",
+      cuotasPendientesAbiertas ? String(cuotasPendientesAbiertas) : "",
     );
-  }, [procesoAbierto]);
+  }, [procesoAbiertoId, cuotasPendientesAbiertas]);
 
   const filtrados = useMemo(() => {
     let lista = procesos;

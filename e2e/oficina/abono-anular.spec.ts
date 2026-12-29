@@ -65,7 +65,17 @@ test.describe("Oficina — abono y anulación", () => {
     await page.getByRole("row", { name: SAMPLE.proceso }).click();
     await page.getByRole("button", { name: "Pagos" }).click();
     await page.getByLabel(/cuotas pendientes|cuotas que faltan/i).fill("4");
+    await expect(
+      page.getByLabel(/cuotas pendientes|cuotas que faltan/i),
+    ).toHaveValue("4");
     await page.getByRole("button", { name: /confirmar|guardar/i }).click();
     await expect(page.getByRole("dialog", { name: /recibo/i })).toHaveCount(0);
+    await expect(page.getByText(/Cuota que resulta: \$625\.000/)).toBeVisible();
+    await expect(
+      page.locator("aside").getByText(SAMPLE.saldoTexto),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("row", { name: SAMPLE.reciboAnular }),
+    ).toBeVisible();
   });
 });
