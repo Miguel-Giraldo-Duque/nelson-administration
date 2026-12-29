@@ -32,8 +32,11 @@ test.describe("Oficina — búsqueda y panel", () => {
       .getByRole("row", { name: /Marina Castaño/i })
       .first()
       .click();
-    await expect(page.getByText("2026-012")).toBeVisible();
-    await expect(page.getByText("2026-014")).toBeVisible();
+    await expect(page.getByRole("button", { name: "2026-012" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "2026-014" })).toBeVisible();
+    await expect(
+      page.locator("aside").getByText("Barrio Laureles"),
+    ).toBeVisible();
   });
 
   test("Ficha ↔ Pagos y salto al otro proceso del cliente", async ({
