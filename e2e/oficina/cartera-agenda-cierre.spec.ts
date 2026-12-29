@@ -27,6 +27,8 @@ test.describe("Oficina — cartera, agenda y cierre", () => {
     await page.getByLabel(/título/i).fill("Audiencia prueba");
     await page.getByLabel(/proceso/i).selectOption({ index: 1 });
     await page.getByRole("button", { name: /guardar/i }).click();
+    await expect(page.getByRole("dialog", { name: /cita/i })).toHaveCount(0);
+    await page.getByRole("button", { name: "Audiencia prueba" }).click();
     await page.getByRole("button", { name: /aviso/i }).click();
     await expect(
       page.getByText(/Puede copiar este texto a WhatsApp/i),

@@ -1369,14 +1369,9 @@ export function OficinaApp() {
                   avisado: false,
                 };
                 await repo.guardarCita(cita);
-                setCitaSeleccion(cita);
-                const p = procesos.find((x) => x.id === cita.procesoId);
-                const nom = p ? clienteNombre(clientes, p) : "";
-                setAviso(
-                  `Hola ${nom}, le recuerdo su cita "${cita.titulo}" el ${cita.fecha} a las ${cita.hora}. Puede copiar este texto a WhatsApp.`,
-                );
+                setCitaSeleccion(null);
+                setAviso("");
                 d({ type: "CITA_GUARDADA" });
-                d({ type: "ABRIR_VENTANA", ventana: "cita" });
                 refresh();
               }}
             >
