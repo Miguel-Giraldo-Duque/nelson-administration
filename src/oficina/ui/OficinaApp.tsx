@@ -216,6 +216,9 @@ export function OficinaApp() {
     nombre: "",
     cedula: "",
     telefono: "",
+    correo: "",
+    direccion: "",
+    barrio: "",
     clase: "LEGALIZACIÓN PREDIOS",
     valor: "0",
     cuota: "0",
@@ -537,6 +540,19 @@ export function OficinaApp() {
               title="Dar de alta un proceso nuevo"
               onClick={() => {
                 setAltaPaso(1);
+                setAlta({
+                  nombre: "",
+                  cedula: "",
+                  telefono: "",
+                  correo: "",
+                  direccion: "",
+                  barrio: "",
+                  clase: "LEGALIZACIÓN PREDIOS",
+                  valor: "0",
+                  cuota: "0",
+                  abono: "0",
+                  comisionista: "",
+                });
                 d({ type: "ABRIR_VENTANA", ventana: "nuevoProceso" });
               }}
             >
@@ -1468,6 +1484,9 @@ export function OficinaApp() {
               nombre: alta.nombre,
               cedula: alta.cedula,
               telefono: alta.telefono,
+              correo: alta.correo.trim() || undefined,
+              direccion: alta.direccion.trim() || undefined,
+              barrio: alta.barrio.trim() || undefined,
               procesos: [id],
             };
             const proceso: ProcesoOficina = {
@@ -1479,6 +1498,7 @@ export function OficinaApp() {
               carpeta: snap.consecutivos.carpeta,
               clase: alta.clase,
               cuota: Number(alta.cuota) || 0,
+              referido: alta.comisionista.trim() || null,
               abonos: [],
               papeles: papelesParaClase(alta.clase),
             };
@@ -1584,13 +1604,21 @@ function Ficha({
         <p>{cliente.nombre}</p>
         <p>Cédula {cliente.cedula}</p>
         <p>{cliente.telefono}</p>
+        {cliente.correo ? <p>{cliente.correo}</p> : null}
+        {cliente.direccion ? <p>{cliente.direccion}</p> : null}
+        {cliente.barrio ? <p>Barrio {cliente.barrio}</p> : null}
       </section>
       <section>
         <h3 className="font-medium">Trabajo</h3>
         <p>Carpeta {proceso.carpeta}</p>
+        <p>Proceso {proceso.numero}</p>
         <p>{proceso.clase}</p>
+        <p>{proceso.estadoCaso}</p>
+        {proceso.radicado ? <p>Radicado {proceso.radicado}</p> : null}
+        {proceso.juzgado ? <p>Juzgado {proceso.juzgado}</p> : null}
         <p>Valor {formatPesos(proceso.valor)}</p>
         <p>Saldo {formatPesos(saldo)}</p>
+        {proceso.referido ? <p>Comisionista {proceso.referido}</p> : null}
       </section>
       <section>
         <h3 className="font-medium">Agenda</h3>
@@ -1656,6 +1684,9 @@ function Pagos({
       <p>
         Saldo {formatPesos(saldo)} · {estadoPagoFromSaldo(saldo)}
       </p>
+      {(preview[0] || proceso.cuota || 0) > 0 && (
+        <p>Siguiente cuota {formatPesos(preview[0] || proceso.cuota || 0)}</p>
+      )}
       <div>
         <label htmlFor="cuotas-pendientes">Cuotas pendientes</label>
         <div className="mt-1 flex gap-2">
@@ -1890,6 +1921,9 @@ function AltaProceso({
     nombre: string;
     cedula: string;
     telefono: string;
+    correo: string;
+    direccion: string;
+    barrio: string;
     clase: string;
     valor: string;
     cuota: string;
@@ -1924,6 +1958,24 @@ function AltaProceso({
             className="h-9 w-full rounded border px-2"
             value={alta.telefono}
             onChange={(e) => setAlta({ ...alta, telefono: e.target.value })}
+          />
+          <label className="text-sm">Correo</label>
+          <input
+            className="h-9 w-full rounded border px-2"
+            value={alta.correo}
+            onChange={(e) => setAlta({ ...alta, correo: e.target.value })}
+          />
+          <label className="text-sm">Dirección</label>
+          <input
+            className="h-9 w-full rounded border px-2"
+            value={alta.direccion}
+            onChange={(e) => setAlta({ ...alta, direccion: e.target.value })}
+          />
+          <label className="text-sm">Barrio</label>
+          <input
+            className="h-9 w-full rounded border px-2"
+            value={alta.barrio}
+            onChange={(e) => setAlta({ ...alta, barrio: e.target.value })}
           />
         </div>
       )}
