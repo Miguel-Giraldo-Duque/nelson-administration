@@ -39,4 +39,35 @@ test.describe("Oficina — intenciones §6", () => {
       dialog.getByRole("button", { name: /descargar|copiar/i }),
     ).toBeVisible();
   });
+
+  test("nuevo proceso con abono inicial abre el recibo", async ({ page }) => {
+    await login(page);
+    await page.getByRole("button", { name: "Nuevo proceso" }).click();
+    const alta = page.getByRole("dialog", { name: /nuevo proceso/i });
+    await alta.locator("input").nth(0).fill("Cliente Nuevo");
+    await alta.locator("input").nth(1).fill("1099887766");
+    await alta.locator("input").nth(2).fill("3000000000");
+    await alta.getByRole("button", { name: "Siguiente" }).click();
+    await alta.locator("input").nth(0).fill("DIVORCIO");
+    await alta.locator("input").nth(1).fill("1000000");
+    await alta.locator("input").nth(2).fill("250000");
+    await alta.locator("input").nth(3).fill("100000");
+    await alta.getByRole("button", { name: "Siguiente" }).click();
+    await expect(alta.getByText("Proceso 2026-015")).toBeVisible();
+    await alta.getByRole("button", { name: "Guardar" }).click();
+    const recibo = page.getByRole("dialog", { name: /recibo/i });
+    await expect(recibo).toBeVisible();
+    await expect(recibo.getByText(/^R-/)).toBeVisible();
+    await expect(recibo.getByText(/Cliente Nuevo/)).toBeVisible();
+    await recibo.getByRole("button", { name: "Cerrar" }).click();
+    await expect(
+      page.getByRole("heading", { name: "Base de datos" }),
+    ).toBeVisible();
+    await expect(
+      page.locator("aside").getByText("Cliente Nuevo"),
+    ).toBeVisible();
+    await expect(
+      page.locator("aside").getByText(/Saldo \$900\.000/),
+    ).toBeVisible();
+  });
 });

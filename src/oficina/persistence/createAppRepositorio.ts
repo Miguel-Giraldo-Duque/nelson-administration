@@ -81,11 +81,17 @@ export async function createAppRepositorio(): Promise<RepositorioOficina> {
     const repo = await createMemoryRepositorio({
       persistKey: PERSIST_KEY,
       snapshot: live,
-      onCommit: (s) => {
-        void api("/oficina/api/snapshot", {
-          method: "PUT",
-          body: JSON.stringify(s),
-        });
+      onCommit: async (s) => {
+        const saved = await api<{ ok?: boolean; error?: string }>(
+          "/oficina/api/snapshot",
+          {
+            method: "PUT",
+            body: JSON.stringify(s),
+          },
+        );
+        if (!saved.ok) {
+          throw new Error(saved.data.error || "No se pudo guardar la oficina");
+        }
       },
     });
 

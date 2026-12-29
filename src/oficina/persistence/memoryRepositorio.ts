@@ -33,11 +33,11 @@ function clone<T>(v: T): T {
   return structuredClone(v);
 }
 
-function save(
+async function save(
   key: string | undefined,
   snap: OficinaStoreSnapshot,
   onCommit?: (snap: OficinaStoreSnapshot) => void | Promise<void>,
-): void {
+): Promise<void> {
   if (key) {
     buckets.set(key, snap);
     if (typeof localStorage !== "undefined") {
@@ -48,7 +48,7 @@ function save(
       }
     }
   }
-  void onCommit?.(clone(snap));
+  await onCommit?.(clone(snap));
 }
 
 function loadPersisted(key: string): OficinaStoreSnapshot | null {
@@ -155,14 +155,14 @@ function makeRepo(
       p.estadoCaso = estadoCasoDesdeCierre(motivo);
       p.cerrado = true;
       p.motivoCierre = motivo;
-      commit();
+      await commit();
     },
     async reactivarProceso(id) {
       const p = liveProceso(id);
       p.estadoCaso = "ACTIVO";
       p.cerrado = false;
       p.motivoCierre = null;
-      commit();
+      await commit();
     },
     async agregarAbono(procesoId, abono) {
       const p = liveProceso(procesoId);
@@ -175,14 +175,14 @@ function makeRepo(
           estado: abono.estado,
         });
       }
-      commit();
+      await commit();
     },
     async actualizarAbono(abono) {
       for (const p of snap.procesos) {
         const i = p.abonos.findIndex((a) => a.id === abono.id);
         if (i >= 0) {
           p.abonos[i] = abono;
-          commit();
+          await commit();
           return;
         }
       }
@@ -197,7 +197,7 @@ function makeRepo(
         historial,
       );
       snap.consecutivos.ultimoRecibo = numero;
-      commit();
+      await commit();
       return numero;
     },
     async guardarProceso(proceso, cliente) {
@@ -214,25 +214,25 @@ function makeRepo(
         snap.consecutivos.carpeta,
         (proceso.carpeta ?? 0) + 1,
       );
-      commit();
+      await commit();
     },
     async guardarCita(cita) {
       const i = snap.agenda.findIndex((x) => x.id === cita.id);
       if (i >= 0) snap.agenda[i] = cita;
       else snap.agenda.push(cita);
-      commit();
+      await commit();
     },
     async eliminarCita(id) {
       snap.agenda = snap.agenda.filter((c) => c.id !== id);
-      commit();
+      await commit();
     },
     async actualizarPapeles(procesoId, papeles: Papel[]) {
       liveProceso(procesoId).papeles = papeles;
-      commit();
+      await commit();
     },
     async actualizarCuotas(procesoId, cuotasPendientes) {
       liveProceso(procesoId).cuotasPendientes = cuotasPendientes;
-      commit();
+      await commit();
     },
     snapshot() {
       return cloneSnapshot(snap);
@@ -249,7 +249,7 @@ export async function createMemoryRepositorio(
   const onCommit = opts.onCommit;
   if (opts.snapshot) {
     const snap = opts.snapshot;
-    if (persistKey) save(persistKey, snap);
+    if (persistKey) await save(persistKey, snap);
     return makeRepo(snap, persistKey, onCommit);
   }
   if (persistKey && !opts.modo) {
@@ -257,7 +257,7 @@ export async function createMemoryRepositorio(
     if (existing) return makeRepo(existing, persistKey, onCommit);
   }
   const snap = clone(await seed(opts));
-  if (persistKey) save(persistKey, snap, onCommit);
+  if (persistKey) await save(persistKey, snap, onCommit);
   return makeRepo(snap, persistKey ?? `__ephemeral_${ephemeral++}`, onCommit);
 }
 

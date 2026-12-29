@@ -29,13 +29,19 @@ export type AppEvent =
     }
   | { type: "CERRAR_VENTANA" }
   | { type: "PROCESO_CREADO_CON_ABONO"; procesoId: string }
-  | { type: "ABONO_CONFIRMADO" }
+  | { type: "ABONO_CONFIRMADO"; procesoId?: string }
   | { type: "INTENTO_ABONO_INVALIDO"; motivo: string }
   | { type: "ANULACION_CONFIRMADA" }
   | { type: "CUOTAS_ACTUALIZADAS"; cuotasPendientes: number }
   | { type: "PROCESO_CERRADO"; motivo: string; procesoId?: string }
   | { type: "PROCESO_REACTIVADO"; procesoId: string }
   | { type: "CITA_GUARDADA" };
+
+function pantallaConPanel(
+  pantalla: AppState["pantalla"],
+): AppState["pantalla"] {
+  return pantalla === "tablero" || pantalla === "agenda" ? "base" : pantalla;
+}
 
 export function reduceAppState(state: AppState, event: AppEvent): AppState {
   switch (event.type) {
@@ -75,27 +81,38 @@ export function reduceAppState(state: AppState, event: AppEvent): AppState {
       return state;
     case "ABRIR_VENTANA":
       return { ...state, ventana: event.ventana };
-    case "CERRAR_VENTANA":
+    case "CERRAR_VENTANA": {
+      const cerrandoRecibo = state.ventana === "recibo";
       return {
         ...state,
         ventana: "",
-        vista: state.ventana === "recibo" ? "pagos" : state.vista,
+        vista: cerrandoRecibo ? "pagos" : state.vista,
+        pantalla: cerrandoRecibo
+          ? pantallaConPanel(state.pantalla)
+          : state.pantalla,
       };
+    }
     case "PROCESO_CREADO_CON_ABONO":
       return {
         ...state,
+        pantalla: pantallaConPanel(state.pantalla),
         ventana: "recibo",
         panel: event.procesoId,
         vista: "pagos",
       };
     case "ABONO_CONFIRMADO":
-      return { ...state, ventana: "recibo" };
+      return {
+        ...state,
+        ventana: "recibo",
+        panel: event.procesoId ?? state.panel,
+        vista: "pagos",
+      };
     case "INTENTO_ABONO_INVALIDO":
       return { ...state, ventana: "nuevoAbono" };
     case "ANULACION_CONFIRMADA":
       return { ...state, ventana: "", vista: "pagos" };
     case "CUOTAS_ACTUALIZADAS":
-      return { ...state, vista: "pagos", ventana: "" };
+      return { ...state, ventana: "" };
     case "PROCESO_CERRADO":
       return {
         ...state,

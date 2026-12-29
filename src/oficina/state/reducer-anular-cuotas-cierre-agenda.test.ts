@@ -52,6 +52,19 @@ describe("§4 anular, cuotas, cierre y agenda", () => {
     expect(next.ventana).toBe("");
   });
 
+  it("cambiar cuotas no devuelve a pagos si ya se abrió la ficha", () => {
+    const enFicha = reduceAppState(panelPagos, {
+      type: "SET_VISTA",
+      vista: "ficha",
+    });
+    const next = reduceAppState(enFicha, {
+      type: "CUOTAS_ACTUALIZADAS",
+      cuotasPendientes: 4,
+    });
+    expect(next.vista).toBe("ficha");
+    expect(next.ventana).toBe("");
+  });
+
   it("cerrar proceso confirmado → alcance todos, panel del caso", () => {
     const next = reduceAppState(
       reduceAppState(initialDentroTablero, {
