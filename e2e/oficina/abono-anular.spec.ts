@@ -54,6 +54,18 @@ test.describe("Oficina — abono y anulación", () => {
     await expect(page.getByText("3.000.000").first()).toBeVisible();
     await page.getByRole("link", { name: "Cartera" }).click();
     await expect(page.getByText("3.000.000").first()).toBeVisible();
+
+    await page.getByRole("link", { name: "Base de datos" }).click();
+    await page
+      .getByPlaceholder(/nombre|cédula|buscar/i)
+      .fill(SAMPLE.marinaNombre);
+    await page.getByRole("row", { name: SAMPLE.proceso }).click();
+    await page.getByRole("button", { name: "Abonar" }).click();
+    await page.getByLabel(/valor|abono/i).fill("500000");
+    await page.getByRole("button", { name: /confirmar/i }).click();
+    const recibo = page.getByRole("dialog", { name: /recibo/i });
+    await expect(recibo.getByText(/Reemplaza R-204/)).toBeVisible();
+    await expect(recibo.getByText(/^R-/)).toBeVisible();
   });
 
   test("cambiar cuotas pendientes no abre recibo nuevo", async ({ page }) => {

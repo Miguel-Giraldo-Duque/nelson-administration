@@ -37,6 +37,12 @@ test.describe("Oficina — búsqueda y panel", () => {
     await expect(
       page.locator("aside").getByText("Barrio Laureles"),
     ).toBeVisible();
+    await expect(page.locator("aside").getByText(/Sin aviso/)).toBeVisible();
+    await page.getByRole("button", { name: "2026-014" }).click();
+    await expect(page.locator("aside").getByText("Sin fecha")).toBeVisible();
+    await expect(
+      page.locator("aside").getByRole("button", { name: "Agendar" }),
+    ).toBeVisible();
   });
 
   test("Ficha ↔ Pagos y salto al otro proceso del cliente", async ({

@@ -22,6 +22,13 @@ test.describe("Oficina — intenciones §6", () => {
     page,
   }) => {
     await login(page);
+    await page.getByRole("button", { name: "Nuevo abono" }).click();
+    await expect(
+      page.getByRole("button", {
+        name: /Marina Castaño · 2026-012 · último 2026-09-20/,
+      }),
+    ).toBeVisible();
+    await page.getByRole("button", { name: "×" }).click();
     await page.getByRole("link", { name: "Cartera" }).click();
     await page
       .getByPlaceholder(/nombre|cédula|buscar/i)

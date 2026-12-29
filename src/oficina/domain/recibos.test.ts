@@ -9,6 +9,7 @@ import {
   emitirSiguienteRecibo,
   numerosReciboNuncaReutilizados,
   puedeReusarNumeroRecibo,
+  reciboPendienteDeReemplazo,
 } from "@/oficina/domain/recibos";
 
 describe("números de recibo", () => {
@@ -25,6 +26,25 @@ describe("números de recibo", () => {
     expect(siguiente).not.toBe(ultimo);
     expect(siguiente).not.toBe("R-181");
     expect(numerosReciboNuncaReutilizados([ultimo, siguiente])).toBe(true);
+  });
+
+  it("el siguiente abono reemplaza el recibo anulado que aún no tiene reemplazo", () => {
+    expect(
+      reciboPendienteDeReemplazo([
+        { estado: "valido", numeroRecibo: "R-181" },
+        { estado: "anulado", numeroRecibo: "R-204" },
+      ]),
+    ).toBe("R-204");
+    expect(
+      reciboPendienteDeReemplazo([
+        { estado: "anulado", numeroRecibo: "R-204" },
+        {
+          estado: "valido",
+          numeroRecibo: "R-205",
+          reemplazaRecibo: "R-204",
+        },
+      ]),
+    ).toBeNull();
   });
 
   it("abono correcto después de anular referencia el recibo reemplazado", () => {

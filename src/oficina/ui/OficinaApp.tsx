@@ -15,7 +15,9 @@ import type {
   ReciboEmitido,
 } from "@/oficina/domain/models";
 import {
+  cajaEnPeriodo,
   OFICINA_HOY,
+  pagadoProceso,
   resumenTablero,
   saldoProceso,
   type RepositorioOficina,
@@ -26,6 +28,7 @@ import {
   construirRecibo,
   registrarAbono,
 } from "@/oficina/domain/operaciones";
+import { reciboPendienteDeReemplazo } from "@/oficina/domain/recibos";
 import { estadoPagoFromSaldo } from "@/oficina/domain/saldo";
 import { mainNavItems, pantallaDesdeRuta } from "@/oficina/navigation/mainNav";
 import type { ExcelCarga } from "@/oficina/domain/excelClassify";
@@ -34,7 +37,12 @@ import {
   anioDeOficina,
   siguienteNumeroProceso,
 } from "@/oficina/domain/consecutivos";
-import { esClasePredio, papelesParaClase } from "@/oficina/domain/papeles";
+import {
+  esClasePredio,
+  etiquetaEstadoPapel,
+  etiquetaPapel,
+  papelesParaClase,
+} from "@/oficina/domain/papeles";
 import {
   createAppRepositorio,
   persistSnapshotEverywhere,
@@ -57,6 +65,20 @@ import {
 const ORO = oficinaTheme.decoracion.dorado;
 const NEGRO = oficinaTheme.accion.primario.fondo;
 const BLANCO = oficinaTheme.fondo;
+const MESES = [
+  "Ene",
+  "Feb",
+  "Mar",
+  "Abr",
+  "May",
+  "Jun",
+  "Jul",
+  "Ago",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dic",
+];
 
 const HORAS = [
   "08:00",
@@ -340,9 +362,13 @@ export function OficinaApp() {
       d({ type: "INTENTO_ABONO_INVALIDO", motivo: "supera_saldo" });
       return;
     }
+    const proceso = procesos.find((p) => p.id === abonoProcesoId);
     const { recibo: r } = await registrarAbono(repo, {
       procesoId: abonoProcesoId,
       valor: valorAbonoNum,
+      reemplazaRecibo: proceso
+        ? reciboPendienteDeReemplazo(proceso.abonos)
+        : null,
     });
     setRecibo(r);
     d({ type: "ABONO_CONFIRMADO", procesoId: abonoProcesoId });
@@ -476,6 +502,9 @@ export function OficinaApp() {
     .filter((c) => c.fecha >= OFICINA_HOY)
     .sort((a, b) => (a.fecha + a.hora).localeCompare(b.fecha + b.hora))
     .slice(0, 5);
+  const fuenteCaja = snap.cajaAbonos ?? procesos.flatMap((p) => p.abonos);
+  const cajaMeses = MESES.map((_, i) => cajaEnPeriodo(fuenteCaja, 2026, i + 1));
+  const cajaMesMax = Math.max(0, ...cajaMeses);
 
   const titulos: Record<Pantalla, string> = {
     tablero: "Tablero",
@@ -678,15 +707,37 @@ export function OficinaApp() {
                 <ul className="space-y-2 text-sm">
                   {llamar.map((p) => {
                     const c = clientes.find((x) => x.id === p.clienteId);
+                    const ultimo = [...p.abonos]
+                      .filter((a) => a.estado === "valido" && a.fecha)
+                      .sort((a, b) =>
+                        (a.fecha ?? "").localeCompare(b.fecha ?? ""),
+                      )
+                      .at(-1);
+                    const dias = ultimo?.fecha
+                      ? Math.floor(
+                          (Date.parse(OFICINA_HOY) - Date.parse(ultimo.fecha)) /
+                            86_400_000,
+                        )
+                      : null;
                     return (
                       <li
                         key={p.id}
-                        className="flex justify-between border-b py-1"
+                        className="flex items-center justify-between gap-2 border-b py-1"
                       >
                         <span>
-                          {c?.nombre} · {p.numero}
+                          {c?.nombre} · {c?.telefono} · {p.numero} ·{" "}
+                          {formatPesos(saldoProceso(p))}
+                          {dias != null ? ` · ${dias} días` : ""}
                         </span>
-                        <span>{formatPesos(saldoProceso(p))}</span>
+                        <Btn
+                          kind="secondary"
+                          title="Abrir la ficha de este proceso"
+                          onClick={() =>
+                            d({ type: "ABRIR_PANEL", procesoId: p.id })
+                          }
+                        >
+                          Abrir
+                        </Btn>
                       </li>
                     );
                   })}
@@ -695,16 +746,62 @@ export function OficinaApp() {
               <div>
                 <h3 className="mb-2 font-medium">Agenda cercana</h3>
                 <ul className="space-y-2 text-sm">
-                  {fechasCercanas.map((c) => (
-                    <li key={c.id}>
-                      {c.fecha} {c.hora} · {c.titulo}
-                    </li>
-                  ))}
+                  {fechasCercanas.map((c) => {
+                    const proceso = procesos.find((p) => p.id === c.procesoId);
+                    const cliente = clientes.find(
+                      (x) => x.id === proceso?.clienteId,
+                    );
+                    return (
+                      <li key={c.id}>
+                        {c.fecha} {c.hora} · {cliente?.nombre ?? "—"} ·{" "}
+                        {c.titulo}
+                      </li>
+                    );
+                  })}
                   {fechasCercanas.length === 0 && (
-                    <li className="text-neutral-500">Sin fecha</li>
+                    <li className="text-neutral-500">Faltan las fechas</li>
                   )}
                 </ul>
               </div>
+            </div>
+            <div>
+              <h3 className="mb-2 font-medium">Caja mes a mes</h3>
+              <div className="flex h-28 items-end gap-1">
+                {cajaMeses.map((valor, i) => {
+                  const alto =
+                    cajaMesMax > 0
+                      ? Math.max(4, (valor / cajaMesMax) * 100)
+                      : 4;
+                  return (
+                    <div
+                      key={i}
+                      className="flex flex-1 flex-col items-center gap-1"
+                      title={`${MESES[i]} ${formatPesos(valor)}`}
+                    >
+                      <div
+                        className="w-full rounded-sm"
+                        style={{
+                          height: `${alto}%`,
+                          background: valor > 0 ? "#EFBF04" : "#e5e5e5",
+                        }}
+                      />
+                      <span className="text-[10px] text-neutral-500">
+                        {MESES[i]}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+            <div className="overflow-x-auto">
+              <h3 className="mb-2 font-medium">Procesos activos</h3>
+              <TablaProcesos
+                filas={procesos.filter((p) => p.estadoCaso === "ACTIVO")}
+                clientes={clientes}
+                agenda={agenda}
+                abierto={state.panel}
+                onOpen={(id) => d({ type: "ABRIR_PANEL", procesoId: id })}
+              />
             </div>
           </section>
         )}
@@ -714,7 +811,11 @@ export function OficinaApp() {
           state.pantalla === "abonos") && (
           <div className="mb-3 flex flex-wrap items-center gap-2">
             <input
-              placeholder="Buscar nombre o cédula"
+              placeholder={
+                state.pantalla === "base"
+                  ? "Buscar nombre, cédula, carpeta o proceso"
+                  : "Buscar nombre o cédula"
+              }
               value={busqueda}
               onChange={(e) => {
                 setBusqueda(e.target.value);
@@ -964,7 +1065,8 @@ export function OficinaApp() {
           {state.panel &&
             procesoAbierto &&
             clienteAbierto &&
-            (state.pantalla === "base" ||
+            (state.pantalla === "tablero" ||
+              state.pantalla === "base" ||
               state.pantalla === "cartera" ||
               state.pantalla === "abonos") && (
               <aside className="w-[min(420px,40%)] shrink-0 rounded-lg border bg-white p-4">
@@ -1092,6 +1194,22 @@ export function OficinaApp() {
                     agenda={agenda.filter(
                       (a) => a.procesoId === procesoAbierto.id,
                     )}
+                    onAgendar={
+                      procesoAbierto.estadoCaso === "ACTIVO"
+                        ? () => {
+                            setCitaSeleccion(null);
+                            setAviso("");
+                            setCitaDraft({
+                              titulo: "",
+                              fecha: OFICINA_HOY,
+                              hora: "10:00",
+                              lugar: "Oficina",
+                              procesoId: procesoAbierto.id,
+                            });
+                            d({ type: "ABRIR_VENTANA", ventana: "cita" });
+                          }
+                        : undefined
+                    }
                     onPapel={async (papeles) => {
                       await repo.actualizarPapeles(procesoAbierto.id, papeles);
                       refresh();
@@ -1148,7 +1266,8 @@ export function OficinaApp() {
                       className="w-full py-1 text-left"
                       onClick={() => setAbonoProcesoId(p.id)}
                     >
-                      {clienteNombre(clientes, p)} · {p.numero} ·{" "}
+                      {clienteNombre(clientes, p)} · {p.numero} · último{" "}
+                      {ultimoAbonoDe(p)} · {formatPesos(p.valor)} ·{" "}
                       {formatPesos(saldoProceso(p))}
                     </button>
                   </li>
@@ -1389,7 +1508,7 @@ export function OficinaApp() {
                   duracionMin: 60,
                   lugar: citaDraft.lugar,
                   avisoTresDias: true,
-                  avisado: false,
+                  avisado: citaSeleccion?.avisado ?? false,
                 };
                 await repo.guardarCita(cita);
                 setCitaSeleccion(null);
@@ -1409,6 +1528,11 @@ export function OficinaApp() {
                 setAviso(
                   `Hola ${nom}, le recuerdo su cita "${citaDraft.titulo}" el ${citaDraft.fecha} a las ${citaDraft.hora}. Puede copiar este texto a WhatsApp.`,
                 );
+                if (citaSeleccion && !citaSeleccion.avisado) {
+                  const marcada = { ...citaSeleccion, avisado: true };
+                  setCitaSeleccion(marcada);
+                  void repo.guardarCita(marcada).then(() => refresh());
+                }
               }}
             >
               Aviso
@@ -1525,6 +1649,14 @@ export function OficinaApp() {
   );
 }
 
+function ultimoAbonoDe(proceso: ProcesoOficina): string {
+  const fechas = proceso.abonos
+    .filter((a) => a.estado === "valido" && a.fecha)
+    .map((a) => a.fecha as string)
+    .sort();
+  return fechas[fechas.length - 1] ?? "—";
+}
+
 function TablaProcesos({
   filas,
   clientes,
@@ -1588,11 +1720,13 @@ function Ficha({
   proceso,
   cliente,
   agenda,
+  onAgendar,
   onPapel,
 }: {
   proceso: ProcesoOficina;
   cliente: ClienteOficina;
   agenda: Cita[];
+  onAgendar?: () => void;
   onPapel: (p: Papel[]) => void;
 }) {
   const saldo = saldoProceso(proceso);
@@ -1617,15 +1751,26 @@ function Ficha({
         {proceso.radicado ? <p>Radicado {proceso.radicado}</p> : null}
         {proceso.juzgado ? <p>Juzgado {proceso.juzgado}</p> : null}
         <p>Valor {formatPesos(proceso.valor)}</p>
+        <p>Abonado {formatPesos(pagadoProceso(proceso))}</p>
         <p>Saldo {formatPesos(saldo)}</p>
         {proceso.referido ? <p>Comisionista {proceso.referido}</p> : null}
       </section>
       <section>
         <h3 className="font-medium">Agenda</h3>
         {agenda.length === 0 && <p className="text-neutral-500">Sin fecha</p>}
+        {agenda.length === 0 && onAgendar && (
+          <Btn
+            kind="secondary"
+            title="Agendar una cita o audiencia de este proceso"
+            onClick={onAgendar}
+          >
+            Agendar
+          </Btn>
+        )}
         {agenda.map((a) => (
           <p key={a.id}>
-            {a.fecha} {a.hora} · {a.titulo}
+            {a.fecha} {a.hora} · {a.titulo} ·{" "}
+            {a.avisado ? "Avisado" : "Sin aviso"}
           </p>
         ))}
       </section>
@@ -1647,7 +1792,7 @@ function Ficha({
                 onPapel(next);
               }}
             >
-              {papel.tipo}: {papel.estado}
+              {etiquetaPapel(papel.tipo)}: {etiquetaEstadoPapel(papel.estado)}
             </button>
           ))}
         </section>
