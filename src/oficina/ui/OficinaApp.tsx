@@ -1092,6 +1092,22 @@ export function OficinaApp() {
                     agenda={agenda.filter(
                       (a) => a.procesoId === procesoAbierto.id,
                     )}
+                    onAgendar={
+                      procesoAbierto.estadoCaso === "ACTIVO"
+                        ? () => {
+                            setCitaSeleccion(null);
+                            setAviso("");
+                            setCitaDraft({
+                              titulo: "",
+                              fecha: OFICINA_HOY,
+                              hora: "10:00",
+                              lugar: "Oficina",
+                              procesoId: procesoAbierto.id,
+                            });
+                            d({ type: "ABRIR_VENTANA", ventana: "cita" });
+                          }
+                        : undefined
+                    }
                     onPapel={async (papeles) => {
                       await repo.actualizarPapeles(procesoAbierto.id, papeles);
                       refresh();
@@ -1148,7 +1164,8 @@ export function OficinaApp() {
                       className="w-full py-1 text-left"
                       onClick={() => setAbonoProcesoId(p.id)}
                     >
-                      {clienteNombre(clientes, p)} · {p.numero} ·{" "}
+                      {clienteNombre(clientes, p)} · {p.numero} · último{" "}
+                      {ultimoAbonoDe(p)} · {formatPesos(p.valor)} ·{" "}
                       {formatPesos(saldoProceso(p))}
                     </button>
                   </li>
@@ -1389,7 +1406,7 @@ export function OficinaApp() {
                   duracionMin: 60,
                   lugar: citaDraft.lugar,
                   avisoTresDias: true,
-                  avisado: false,
+                  avisado: citaSeleccion?.avisado ?? false,
                 };
                 await repo.guardarCita(cita);
                 setCitaSeleccion(null);
@@ -1409,6 +1426,11 @@ export function OficinaApp() {
                 setAviso(
                   `Hola ${nom}, le recuerdo su cita "${citaDraft.titulo}" el ${citaDraft.fecha} a las ${citaDraft.hora}. Puede copiar este texto a WhatsApp.`,
                 );
+                if (citaSeleccion && !citaSeleccion.avisado) {
+                  const marcada = { ...citaSeleccion, avisado: true };
+                  setCitaSeleccion(marcada);
+                  void repo.guardarCita(marcada).then(() => refresh());
+                }
               }}
             >
               Aviso
@@ -1525,6 +1547,14 @@ export function OficinaApp() {
   );
 }
 
+function ultimoAbonoDe(proceso: ProcesoOficina): string {
+  const fechas = proceso.abonos
+    .filter((a) => a.estado === "valido" && a.fecha)
+    .map((a) => a.fecha as string)
+    .sort();
+  return fechas[fechas.length - 1] ?? "—";
+}
+
 function TablaProcesos({
   filas,
   clientes,
@@ -1588,11 +1618,13 @@ function Ficha({
   proceso,
   cliente,
   agenda,
+  onAgendar,
   onPapel,
 }: {
   proceso: ProcesoOficina;
   cliente: ClienteOficina;
   agenda: Cita[];
+  onAgendar?: () => void;
   onPapel: (p: Papel[]) => void;
 }) {
   const saldo = saldoProceso(proceso);
@@ -1623,9 +1655,19 @@ function Ficha({
       <section>
         <h3 className="font-medium">Agenda</h3>
         {agenda.length === 0 && <p className="text-neutral-500">Sin fecha</p>}
+        {agenda.length === 0 && onAgendar && (
+          <Btn
+            kind="secondary"
+            title="Agendar una cita o audiencia de este proceso"
+            onClick={onAgendar}
+          >
+            Agendar
+          </Btn>
+        )}
         {agenda.map((a) => (
           <p key={a.id}>
-            {a.fecha} {a.hora} · {a.titulo}
+            {a.fecha} {a.hora} · {a.titulo} ·{" "}
+            {a.avisado ? "Avisado" : "Sin aviso"}
           </p>
         ))}
       </section>

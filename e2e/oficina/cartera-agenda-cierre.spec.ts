@@ -34,6 +34,8 @@ test.describe("Oficina — cartera, agenda y cierre", () => {
       page.getByText(/Puede copiar este texto a WhatsApp/i),
     ).toBeVisible();
     await expect(page.getByRole("button", { name: "Copiar" })).toBeVisible();
+    await page.getByRole("button", { name: "Ver ficha" }).click();
+    await expect(page.locator("aside").getByText(/Avisado/)).toBeVisible();
   });
 
   test("cerrar proceso lo saca de Cartera; reactivar lo devuelve", async ({
