@@ -2,6 +2,7 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
 /** Local GoTrue demo key for the Oficina JWT secret. Not a production credential. */
 const OFICINA_ANON_KEY =
+  (import.meta.env.VITE_OFICINA_ANON_KEY as string | undefined) ||
   "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJvbGUiOiJhbm9uIiwiZXhwIjoxOTgzODEyOTk2fQ.wtjgMUeeqKnEpDXTocG5FSxZuKGVDGLbgJjyVFEo8C8";
 
 export const OFICINA_AUTH_EMAIL = "nelson@oficina.local";

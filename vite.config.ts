@@ -16,9 +16,11 @@ export default defineConfig({
     host: true,
     proxy: {
       "/auth/v1": {
-        target: "http://127.0.0.1:9999",
+        target: process.env.OFICINA_AUTH_URL || "http://127.0.0.1:9999",
         changeOrigin: true,
-        rewrite: (p) => p.replace(/^\/auth\/v1/, ""),
+        rewrite: process.env.OFICINA_AUTH_URL
+          ? undefined
+          : (p) => p.replace(/^\/auth\/v1/, ""),
       },
     },
   },

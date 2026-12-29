@@ -75,6 +75,8 @@ export default defineConfig({
             "supabase/**",
             ".supabase-e2e/**",
             "e2e/**/*.spec.{ts,tsx}",
+            // Oficina unit tests run in Node (Excel parser uses Python).
+            "src/oficina/**/*.test.ts",
             // Harness hook tests are Node-only (they import node:fs / node:path
             // and spawn subprocesses); they run under the "claude" project below.
             ".claude/**",
