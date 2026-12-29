@@ -271,7 +271,7 @@ export function OficinaApp() {
       navigate("/tablero", { replace: true });
     }
     if (destino !== state.pantalla) {
-      setState((s) => dispatchState(s, { type: "NAV", pantalla: destino }));
+      setState((s) => ({ ...s, pantalla: destino }));
     }
   }, [location.pathname, state.sesion, state.pantalla, navigate]);
 
@@ -342,8 +342,19 @@ export function OficinaApp() {
       valor: valorAbonoNum,
     });
     setRecibo(r);
-    d({ type: "ABONO_CONFIRMADO" });
+    d({ type: "ABONO_CONFIRMADO", procesoId: abonoProcesoId });
+    if (state.pantalla === "tablero" || state.pantalla === "agenda") {
+      navigate("/base");
+    }
     refresh();
+  }
+
+  function cerrarRecibo() {
+    const desde = state.pantalla;
+    d({ type: "CERRAR_VENTANA" });
+    if (desde === "tablero" || desde === "agenda") {
+      navigate("/base");
+    }
   }
 
   async function confirmarAnular() {
@@ -1162,11 +1173,7 @@ export function OficinaApp() {
       )}
 
       {state.ventana === "recibo" && recibo && (
-        <Modal
-          title="Recibo"
-          filete
-          onClose={() => d({ type: "CERRAR_VENTANA" })}
-        >
+        <Modal title="Recibo" filete onClose={cerrarRecibo}>
           <pre className="mb-3 whitespace-pre-wrap text-sm">
             {construirRecibo(recibo)}
           </pre>
@@ -1201,7 +1208,7 @@ export function OficinaApp() {
             <Btn
               kind="secondary"
               title="Cerrar el recibo y volver a pagos"
-              onClick={() => d({ type: "CERRAR_VENTANA" })}
+              onClick={cerrarRecibo}
             >
               Cerrar
             </Btn>
@@ -1408,7 +1415,9 @@ export function OficinaApp() {
                   title="Abrir la ficha del proceso"
                   onClick={() => {
                     d({ type: "ABRIR_PANEL", procesoId: citaDraft.procesoId });
-                    ir("base");
+                    d({ type: "SET_VISTA", vista: "ficha" });
+                    setState((s) => ({ ...s, pantalla: "base" }));
+                    navigate("/base");
                     d({ type: "CERRAR_VENTANA" });
                   }}
                 >
@@ -1481,6 +1490,9 @@ export function OficinaApp() {
               });
               setRecibo(r);
               d({ type: "PROCESO_CREADO_CON_ABONO", procesoId: id });
+              if (state.pantalla === "tablero" || state.pantalla === "agenda") {
+                navigate("/base");
+              }
             } else {
               d({ type: "CERRAR_VENTANA" });
               d({ type: "ABRIR_PANEL", procesoId: id });
