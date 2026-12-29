@@ -14,6 +14,25 @@ export function numerosReciboNuncaReutilizados(numeros: string[]): boolean {
   return new Set(numeros).size === numeros.length;
 }
 
+export function reciboPendienteDeReemplazo(
+  abonos: {
+    estado?: string;
+    numeroRecibo?: string;
+    reemplazaRecibo?: string | null;
+  }[],
+): string | null {
+  const reemplazados = new Set(
+    abonos.map((a) => a.reemplazaRecibo).filter((n): n is string => Boolean(n)),
+  );
+  const pendientes = abonos.filter(
+    (a) =>
+      a.estado === "anulado" &&
+      a.numeroRecibo &&
+      !reemplazados.has(a.numeroRecibo),
+  );
+  return pendientes.at(-1)?.numeroRecibo ?? null;
+}
+
 export function emitirSiguienteRecibo(
   ultimo: string,
   historial: string[],

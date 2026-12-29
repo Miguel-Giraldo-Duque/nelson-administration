@@ -14,13 +14,27 @@ function coincide(termino: string, cliente: Cliente): boolean {
   return false;
 }
 
-export function buscarProcesosPorCliente<C extends Cliente, P extends Proceso>(
+function coincideProceso(
   termino: string,
-  clientes: C[],
-  procesos: P[],
-): P[] {
+  proceso: { numero?: string; carpeta?: number | null },
+): boolean {
+  const t = termino.trim().toLowerCase();
+  if (!t) return false;
+  if (proceso.numero?.toLowerCase().includes(t)) return true;
+  if (proceso.carpeta != null && String(proceso.carpeta).includes(t)) {
+    return true;
+  }
+  return false;
+}
+
+export function buscarProcesosPorCliente<
+  C extends Cliente,
+  P extends Proceso & { carpeta?: number | null },
+>(termino: string, clientes: C[], procesos: P[]): P[] {
   const ids = new Set(
     clientes.filter((c) => coincide(termino, c)).map((c) => c.id),
   );
-  return procesos.filter((p) => ids.has(p.clienteId));
+  return procesos.filter(
+    (p) => ids.has(p.clienteId) || coincideProceso(termino, p),
+  );
 }
