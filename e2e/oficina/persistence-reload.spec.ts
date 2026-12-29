@@ -47,7 +47,10 @@ test.describe("Oficina — persistencia tras recargar", () => {
     await page.getByRole("button", { name: "Acciones" }).click();
     await page.getByRole("menuitem", { name: /agendar/i }).click();
     await page.getByLabel(/título/i).fill("Cita persistente");
-    await page.getByRole("button", { name: "Guardar" }).click();
+    await page
+      .getByRole("dialog", { name: /cita/i })
+      .getByRole("button", { name: "Guardar" })
+      .click();
     await expect(page.getByRole("dialog", { name: /cita/i })).toHaveCount(0);
 
     await page.getByRole("button", { name: "Acciones" }).click();

@@ -33,6 +33,7 @@ describe("§4 alta, abono y recibo", () => {
     expect(next.ventana).toBe("recibo");
     expect(next.panel).toBe("nuevo");
     expect(next.vista).toBe("pagos");
+    expect(next.pantalla).toBe("base");
   });
 
   it("Abonar abre nuevoAbono con proceso elegido", () => {
@@ -52,8 +53,9 @@ describe("§4 alta, abono y recibo", () => {
       ventana: "nuevoAbono",
       procesoId: "p1",
     });
-    s = reduceAppState(s, { type: "ABONO_CONFIRMADO" });
+    s = reduceAppState(s, { type: "ABONO_CONFIRMADO", procesoId: "p1" });
     expect(s.ventana).toBe("recibo");
+    expect(s.panel).toBe("p1");
   });
 
   it("abono mayor que saldo no confirma (permanece en nuevoAbono)", () => {
@@ -65,9 +67,14 @@ describe("§4 alta, abono y recibo", () => {
   });
 
   it("cerrar recibo → ventana vacía, vista pagos", () => {
-    let s = reduceAppState(initialDentroTablero, { type: "ABONO_CONFIRMADO" });
+    let s = reduceAppState(initialDentroTablero, {
+      type: "ABONO_CONFIRMADO",
+      procesoId: "p1",
+    });
     s = reduceAppState(s, { type: "CERRAR_VENTANA" });
     expect(s.ventana).toBe("");
     expect(s.vista).toBe("pagos");
+    expect(s.pantalla).toBe("base");
+    expect(s.panel).toBe("p1");
   });
 });
